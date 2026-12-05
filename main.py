@@ -1,3 +1,5 @@
+from re import L
+
 import chess
 from rich.console import Console
 from ai import choose_move
@@ -125,10 +127,37 @@ def scan_square(board, square_name):
 
     return True
 
+def narrate_ai_move(board, move):
+    san = board.san(move)
+    moving_piece = board.piece_at(move.from_square)
+    mover_name = chess.piece_name(moving_piece.piece_type).title()
+    destination = chess.square_name(move.to_square)
+
+    if board.is_capture(move):
+        if board.is_en_passant(move):
+            captured_name = "pawn"
+        else:
+            captured_piece = board.piece_at(move.to_square)
+            captured_name = chess.piece_name(captured_piece.piece_type)
+
+        return (
+            f"[bold red]{mover_name} strikes down the {captured_name}"
+            f"on {destination}! ({san})[/bold red]"
+        )
+    return f"[bold magenta]Chesstics plays {san}[/bold magenta]"
+
 def main():
     board = chess.Board()
     scan_charges = 3
     moves_since_memory_check = 0
+
+    console.print("[bold]Choose your opponent:[/bold] berserker, trickster or grandmaster")
+    ai_personality = console.input("[bold]Opponent > [/bold]").strip().lower()
+
+    if ai_personality not in {"berserker", "trickster", "grandmaster"}:
+        console.print("[yellow]Unknown choice. Using berserker[/yellow]")
+        ai_personality = "berserker"
+
     console.print("CHESSTICS - TYPE A MOVE or QUIT")
 
     while not board.is_game_over():
@@ -136,8 +165,8 @@ def main():
         if board.turn == chess.BLACK:
             ai_move = choose_move(
                 board,
-                depth=2,
-                personality="berserker",
+                depth=3 if ai_personality == "grandmaster" else 2,
+                personality=ai_personality,
             )
 
             if ai_move is None:
@@ -145,7 +174,7 @@ def main():
 
             ai_san = board.san(ai_move)
             board.push(ai_move)
-            console.print(f"[bold magenta]chess tics plays {ai_san}[/bold magenta]")
+            console.print(ai_narration)
 
             if board.is_check():
                 console.print("[bold]check![/bold]")

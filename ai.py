@@ -118,6 +118,7 @@ def _negamax(board, depth, alpha, beta, ai_color, personality):
 
     for move in order_moves(board):
         ai_is_moving = board.turn == ai_color
+        moving_piece = board.piece_at(move.from_square)
         board.push(move)
         move_gives_check = board.is_check()
         child_score, _ = _negamax(
@@ -132,6 +133,18 @@ def _negamax(board, depth, alpha, beta, ai_color, personality):
 
         if personality == "berserker" and ai_is_moving and move_gives_check:
             score += 25
+
+        if (
+            personality == "trickster"
+            and ai_is_moving
+            and moving_piece is not None
+            and moving_piece.piece_type == chess.KNIGHT
+        ):
+            file_number = chess.square_file(move.to_square)
+            rank_number = chess.square_rank(move.to_square)
+
+            if file_number in {0, 7} or rank_number in {0, 7}:
+                score += 20
 
         board.pop()
 
@@ -150,7 +163,7 @@ def choose_move(board, depth=3, personality="grandmaster"):
     if depth < 1:
         raise ValueError("Search depth must be at least 1.")
 
-    if personality not in {"grandmaster", "berserker"}:
+    if personality not in {"grandmaster", "berserker", "trickster"}:
         raise ValueError("Unknown AI personality.")
 
     if board.is_game_over(claim_draw=True):
