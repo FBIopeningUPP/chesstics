@@ -1,6 +1,7 @@
 import chess
 from rich.console import Console
 from ai import PIECE_VALUES, choose_move
+from gamestorage import load_game, save_game
 
 PIECE_MAP = {
     "p": chess.PAWN,
@@ -27,6 +28,8 @@ def show_help():
         " where <piece>     Locate your remaining pieces\n"
         " legal             List your legal moves\n"
         " scan <square>     Scan a square (3 charges per game)\n"
+        " save              Save the current game\n"
+        " load              Resume the saved game\n"
         " quit              Leave the game\n"
         "\nEnter moves in standard algebraic notation, like [cyan]Nf3[/cyan]"
     )
@@ -281,6 +284,37 @@ def main():
                 console.print(f"[dim]Sonar charges remaining: {scan_charges}[/dim]")
 
             continue
+
+        if raw.lower() == "save":
+            try:
+                save_game(
+                    board,
+                    scan_charges,
+                    moves_since_memory_check,
+                    ai_personality,
+                )
+            except OSError as error:
+                console.print(f"[red]Could not save game: {error}[/red]")
+            else:
+                console.print("[green]Game saved to savegame.json.[/green]")
+            continue
+
+        if raw.lower() == "load":
+            try:
+                (
+                    board,
+                    scan_charges,
+                    moves_since_memory_check,
+                    ai_personality,
+                ) = load_game()
+            except (OSError, ValueError) as error:
+                console.print(f"[red]Could not load game: {error}[/red]")
+            else:
+                console.print(
+                    f"[green]Resumed game against {ai_personality}.[/green]"
+                )
+            continue
+
 
         if raw.lower() in {"quit", "exit", "q"}:
             break
