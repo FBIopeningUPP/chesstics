@@ -1,0 +1,142 @@
+import math
+from turtle import distance
+import chess
+
+PIECE_VALUES = {
+    chess.PAWN: 100,
+    chess.KNIGHT: 320,
+    chess.BISHOP: 330,
+    chess.ROOK: 500,
+    chess.QUEEN: 900,
+    chess.KING: 0,
+}
+
+MATE_SCORE = 100_000
+
+def piece_square_bonus(piece, square):
+    """pawn advancement and minor piece centralize"""
+
+    if piece.piece_type == chess.PAWN:
+        rank = chess.square_rank(square)
+
+        if piece.color == chess.WHITE:
+            advancement = rank - 1
+        else:
+            advancement = 6 - rank
+
+        return advancement * 10
+
+    if piece.piece_type not in (chess.KNIGHT, chess.BISHOP):
+        return 0
+
+    file_number = chess.square_file(square)
+    rank_number = chess.square_rank(square)
+
+    distance_from_center = (
+        abs(3.5 - file_number) + abs(3.5 - rank_number)
+    )
+
+    bonus_per_step = 10 if piece.piece_type == chess.KNIGHT else 5
+    return int((7 - distance_from_center) * bonus_per_step)
+
+def evaluate(board):
+    """Score the position form the perspective of the player to move."""
+    if board.is_checkmate():
+        return -MATE_SCORE
+
+    if board.is_game_over(claim_draw=True):
+        return 0
+
+    white_score = sum(
+        (
+            PIECE_VALUES[piece.piece_type]
+            + piece_square_bonus(piece, square)
+        )
+        * (1 if piece.color == chess.WHITE else -1)
+        for square, piece in board.piece_map().items()
+    )
+
+    perspective = 1 if board.turn == chess.WHITE else -1
+    return white_score * perspective
+
+def order_moves(board):
+    """search caputre and promotion before moves"""
+    return sorted(
+        board.legal_moves,
+        key=lambda move: (
+            not board.is_capture(move),
+            not bool(move.promotion),
+        ),
+    )
+
+def _quiescene(board, alpha, beta, search_depth=0):
+    """Extend the search through captures and promotions"""
+    if board.is_game_over(claim_draw=True) or search_depth >= 8:
+        return evaluate(board)
+
+    in_check = board.is_check()
+
+    if not in_check:
+        stand_pat = evaluate(board)
+
+        if stand_pat >= beta:
+            return beta
+
+        alpha = max(alpha, stand_pat)
+
+    for move in order_moves(board):
+        is_forcing_move = board.is_capture(move) or move.promotion
+
+        if not in_check and not is_forcing_move:
+            continue
+
+        board.push(move)
+        score = -_quiescene(
+            board,
+            -beta,
+            -alpha,
+            search_depth + 1,
+        )
+        board.pop()
+
+        if score >= beta:
+            return beta
+
+        alpha = max(alpha, score)
+
+    return alpha
+
+def _negamax(board, depth, alpha, beta):
+    """Search the position and return(score, best_move)."""
+    if depth == 0 or board.is_game_over(claim_draw=True):
+        return evaluate(board), None
+
+    best_score = -math.inf
+    best_move = None
+
+    for move in order_moves(board):
+        board.push(move)
+        child_score, _ = _negamax(board, depth - 1, -beta, -alpha)
+        score = -child_score
+        board.pop()
+
+        if score > best_score:
+            best_score = score
+            best_move = move
+
+        alpha = max(alpha, score)
+        if alpha >= beta:
+            break
+
+    return best_score, best_move
+
+def choose_move(board, depth=3):
+    """Return the engines chosen legal move,, or None if the game is over."""
+    if depth < 1:
+        raise ValueError("Search depth must be at least 1.")
+
+    if board.is_game_over(claim_draw=True):
+        return None
+
+    _, best_move = _negamax(board, depth, -math.inf, math.inf)
+    return best_move
