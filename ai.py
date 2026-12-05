@@ -1,5 +1,4 @@
 import math
-from turtle import distance
 import chess
 
 PIECE_VALUES = {
@@ -108,8 +107,11 @@ def _quiescene(board, alpha, beta, search_depth=0):
 
 def _negamax(board, depth, alpha, beta):
     """Search the position and return(score, best_move)."""
-    if depth == 0 or board.is_game_over(claim_draw=True):
+    if board.is_game_over(claim_draw=True):
         return evaluate(board), None
+
+    if depth == 0:
+        return _quiescene(board, alpha, beta), None
 
     best_score = -math.inf
     best_move = None

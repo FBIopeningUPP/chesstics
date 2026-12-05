@@ -1,5 +1,6 @@
 import chess
 from rich.console import Console
+from ai import choose_move
 
 PIECE_MAP = {
     "p": chess.PAWN,
@@ -131,6 +132,30 @@ def main():
     console.print("CHESSTICS - TYPE A MOVE or QUIT")
 
     while not board.is_game_over():
+
+        if board.turn == chess.BLACK:
+            ai_move = choose_move(board, depth=2)
+
+            if ai_move is None:
+                break
+
+            ai_san = board.san(ai_move)
+            board.push(ai_move)
+            console.print(f"[bold magenta]chess tics plays {ai_san}[/bold magenta]")
+
+            if board.is_check():
+                console.print("[bold]check![/bold]")
+
+            moves_since_memory_check += 1
+            if moves_since_memory_check == 5:
+                scan_charges += 1
+                moves_since_memory_check = 0
+                console.print(
+                    "[bold green] you earned one sonar charge [/bold green]"
+                )
+
+            continue
+
         turn = "White" if board.turn == chess.WHITE else "Black"
         raw = console.input(f"[bold]{board.fullmove_number}. {turn}[/bold] > ").strip()
 
