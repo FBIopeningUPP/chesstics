@@ -1,8 +1,6 @@
-from re import L
-
 import chess
 from rich.console import Console
-from ai import choose_move
+from ai import PIECE_VALUES, choose_move
 
 PIECE_MAP = {
     "p": chess.PAWN,
@@ -127,12 +125,27 @@ def scan_square(board, square_name):
 
     return True
 
-def narrate_ai_move(board, move):
+def narrate_move(board, move, actor):
     san = board.san(move)
     moving_piece = board.piece_at(move.from_square)
     mover_name = chess.piece_name(moving_piece.piece_type).title()
     destination = chess.square_name(move.to_square)
 
+    if board.is_castling(move):
+        side = (
+            "kingside"
+            if chess.square_file(move.to_square)
+            > chess.square_file(move.from_square)
+            else "queenside"
+        )
+        return f"[bold cyan]{actor}: {mover_name} castles {side}! ({san})[/bold cyan]"
+
+    if move.promotion:
+        promoted_piece = chess.piece_name(move.promotion)
+        return(
+            f"[bold yellow]{actor}: Pawn promotes to {promoted_piece} "
+            f"on {destination}! ({san})[/bold yellow]"
+        )
     if board.is_capture(move):
         if board.is_en_passant(move):
             captured_name = "pawn"
@@ -141,10 +154,52 @@ def narrate_ai_move(board, move):
             captured_name = chess.piece_name(captured_piece.piece_type)
 
         return (
-            f"[bold red]{mover_name} strikes down the {captured_name}"
+            f"[bold red]{actor}: {mover_name} strikes down the {captured_name} "
             f"on {destination}! ({san})[/bold red]"
         )
-    return f"[bold magenta]Chesstics plays {san}[/bold magenta]"
+    return f"[bold magenta]{actor} plays {san}[/bold magenta]"
+
+
+def find_hanging_piece(board):
+    """Return a player's undefended non-king piece that can be won now."""
+    for square, piece in board.piece_map().items():
+        if piece.color == board.turn or piece.piece_type == chess.KING:
+            continue
+
+        for capture in list(board.legal_moves):
+            if not board.is_capture(capture) or capture.to_square != square:
+                continue
+
+            attacker = board.piece_at(capture.from_square)
+            if attacker is None:
+                continue
+            if PIECE_VALUES[piece.piece_type] <= PIECE_VALUES[attacker.piece_type]:
+                continue
+
+            board.push(capture)
+            try:
+                can_recapture = any(
+                    board.is_capture(reply) and reply.to_square == square
+                    for reply in board.legal_moves
+                )
+            finally:
+                board.pop()
+
+            if not can_recapture:
+                return piece
+
+    return None
+
+
+def narrate_hanging_piece(personality, piece):
+    piece_name = chess.piece_name(piece.piece_type)
+    commentary = {
+        "berserker": f"Your {piece_name} is exposed. I'm charging straight for it!",
+        "trickster": f"Did you mean to leave your {piece_name} there? How curious...",
+        "grandmaster": f"Your {piece_name} is hanging. A costly tactical oversight.",
+    }
+    return f"[bold yellow]{commentary[personality]}[/bold yellow]"
+
 
 def main():
     board = chess.Board()
@@ -172,12 +227,12 @@ def main():
             if ai_move is None:
                 break
 
-            ai_san = board.san(ai_move)
+            ai_narration = narrate_move(board, ai_move, "Chesstics")
             board.push(ai_move)
             console.print(ai_narration)
 
             if board.is_check():
-                console.print("[bold]check![/bold]")
+                console.print("[bold red]Check! Chesstics puts your king under pressure.[/bold red]")
 
             moves_since_memory_check += 1
             if moves_since_memory_check == 5:
@@ -235,9 +290,15 @@ def main():
             console.print("[red]Invalid or illegal move. [/red]")
             continue
 
+        player_narration = narrate_move(board, move, "You")
         board.push(move)
+        console.print(player_narration)
         if board.is_check():
-            console.print("[bold red]Check![/bold red]")
+            console.print("[bold red]Your move puts the king in check![/bold red]")
+
+        hanging_piece = find_hanging_piece(board)
+        if hanging_piece is not None:
+            console.print(narrate_hanging_piece(ai_personality, hanging_piece))
 
         moves_since_memory_check += 1
 
