@@ -134,7 +134,11 @@ def main():
     while not board.is_game_over():
 
         if board.turn == chess.BLACK:
-            ai_move = choose_move(board, depth=2)
+            ai_move = choose_move(
+                board,
+                depth=2,
+                personality="berserker",
+            )
 
             if ai_move is None:
                 break

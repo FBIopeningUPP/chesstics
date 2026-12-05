@@ -68,7 +68,7 @@ def order_moves(board):
         ),
     )
 
-def _quiescene(board, alpha, beta, search_depth=0):
+def _quiescence(board, alpha, beta, search_depth=0):
     """Extend the search through captures and promotions"""
     if board.is_game_over(claim_draw=True) or search_depth >= 8:
         return evaluate(board)
@@ -90,7 +90,7 @@ def _quiescene(board, alpha, beta, search_depth=0):
             continue
 
         board.push(move)
-        score = -_quiescene(
+        score = -_quiescence(
             board,
             -beta,
             -alpha,
@@ -105,21 +105,34 @@ def _quiescene(board, alpha, beta, search_depth=0):
 
     return alpha
 
-def _negamax(board, depth, alpha, beta):
+def _negamax(board, depth, alpha, beta, ai_color, personality):
     """Search the position and return(score, best_move)."""
     if board.is_game_over(claim_draw=True):
         return evaluate(board), None
 
     if depth == 0:
-        return _quiescene(board, alpha, beta), None
+        return _quiescence(board, alpha, beta), None
 
     best_score = -math.inf
     best_move = None
 
     for move in order_moves(board):
+        ai_is_moving = board.turn == ai_color
         board.push(move)
-        child_score, _ = _negamax(board, depth - 1, -beta, -alpha)
+        move_gives_check = board.is_check()
+        child_score, _ = _negamax(
+            board,
+            depth - 1,
+            -beta,
+            -alpha,
+            ai_color,
+            personality,
+        )
         score = -child_score
+
+        if personality == "berserker" and ai_is_moving and move_gives_check:
+            score += 25
+
         board.pop()
 
         if score > best_score:
@@ -132,13 +145,23 @@ def _negamax(board, depth, alpha, beta):
 
     return best_score, best_move
 
-def choose_move(board, depth=3):
-    """Return the engines chosen legal move,, or None if the game is over."""
+def choose_move(board, depth=3, personality="grandmaster"):
+    """Return the engine's chosen legal move, or None if the game is over."""
     if depth < 1:
         raise ValueError("Search depth must be at least 1.")
+
+    if personality not in {"grandmaster", "berserker"}:
+        raise ValueError("Unknown AI personality.")
 
     if board.is_game_over(claim_draw=True):
         return None
 
-    _, best_move = _negamax(board, depth, -math.inf, math.inf)
+    _, best_move = _negamax(
+        board,
+        depth,
+        -math.inf,
+        math.inf,
+        board.turn,
+        personality,
+    )
     return best_move
