@@ -1,5 +1,7 @@
 import chess
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
 from ai import PIECE_VALUES, choose_move
 from gamestorage import load_game, record_game_result, save_game
 
@@ -20,6 +22,35 @@ PIECE_MAP = {
 
 console = Console()
 
+AI_STYLES = {
+    "berserker": "Aggressive checks and direct pressure",
+    "trickster": "Unusual knight routes and tricky play",
+    "grandmaster": "Deeper search and careful tactics",
+}
+
+
+def show_welcome():
+    console.print(
+        Panel.fit(
+            "[bold cyan]CHESSTICS[/bold cyan]\n"
+            "A blind chess challenge. Play from memory, read each move, "
+            "and use sonar wisely.",
+            border_style="cyan",
+        )
+    )
+
+    table = Table(title="Choose your opponent", show_header=True, header_style="bold")
+    table.add_column("Name", style="cyan")
+    table.add_column("Playing style")
+    for name, description in AI_STYLES.items():
+        table.add_row(name, description)
+    console.print(table)
+    console.print(
+        "Enter moves in algebraic notation, such as [cyan]e4[/cyan] or "
+        "[cyan]Nf3[/cyan]. Type [bold]help[/bold] during play for commands."
+    )
+
+
 def show_help():
     console.print(
         "\n[bold]Commands[/bold]\n"
@@ -27,11 +58,12 @@ def show_help():
         " history           Review the moves played so far \n"
         " where <piece>     Locate your remaining pieces\n"
         " legal             List your legal moves\n"
-        " scan <square>     Scan a square (3 charges per game)\n"
+        " scan <square>     Reveal that square and adjacent enemy pieces\n"
         " save              Save the current game\n"
         " load              Resume the saved game\n"
-        " quit              Leave the game\n"
-        "\nEnter moves in standard algebraic notation, like [cyan]Nf3[/cyan]"
+        " quit              Leave the game (save first to resume later)\n"
+        "\nYou start with 3 sonar charges. Earn a charge after 5 moves "
+        "without checking [bold]history[/bold] or [bold]where[/bold]."
     )
 
 def show_history(board):
@@ -120,11 +152,11 @@ def scan_square(board, square_name):
 
     if enemy_squares:
         console.print(
-            "[red]Enemy movement detected nearby:[/red]"
+            "[red]Enemy pieces on adjacent squares:[/red] "
             + ", ".join(sorted(enemy_squares))
         )
     else:
-        console.print("[dim]No enemy pieces detected on adjacent squares[/dim]")
+        console.print("[dim]No enemy pieces occupy adjacent squares.[/dim]")
 
     return True
 
@@ -209,14 +241,17 @@ def main():
     scan_charges = 3
     moves_since_memory_check = 0
 
-    console.print("[bold]Choose your opponent:[/bold] berserker, trickster or grandmaster")
+    show_welcome()
     ai_personality = console.input("[bold]Opponent > [/bold]").strip().lower()
 
     if ai_personality not in {"berserker", "trickster", "grandmaster"}:
         console.print("[yellow]Unknown choice. Using berserker[/yellow]")
         ai_personality = "berserker"
 
-    console.print("CHESSTICS - TYPE A MOVE or QUIT")
+    console.print(
+        f"[green]You chose {ai_personality}:[/green] "
+        f"{AI_STYLES[ai_personality]}. You have {scan_charges} sonar charges."
+    )
 
     while not board.is_game_over():
 
@@ -296,7 +331,9 @@ def main():
             except OSError as error:
                 console.print(f"[red]Could not save game: {error}[/red]")
             else:
-                console.print("[green]Game saved to savegame.json.[/green]")
+                console.print(
+                    "[green]Game saved. Use 'load' next time to resume this position.[/green]"
+                )
             continue
 
         if raw.lower() == "load":
@@ -307,16 +344,24 @@ def main():
                     moves_since_memory_check,
                     ai_personality,
                 ) = load_game()
+            except FileNotFoundError:
+                console.print(
+                    "[yellow]No saved game found here. Play a move and use 'save' first.[/yellow]"
+                )
             except (OSError, ValueError) as error:
                 console.print(f"[red]Could not load game: {error}[/red]")
             else:
                 console.print(
-                    f"[green]Resumed game against {ai_personality}.[/green]"
+                    f"[green]Resumed against {ai_personality} "
+                    f"({scan_charges} sonar charges remaining).[/green]"
                 )
             continue
 
 
         if raw.lower() in {"quit", "exit", "q"}:
+            console.print(
+                "[yellow]Game left. Save before quitting if you want to resume later.[/yellow]"
+            )
             break
         try:
             move = board.parse_san(raw)
@@ -345,7 +390,16 @@ def main():
 
     if board.is_game_over():
         result = board.result()
-        console.print(f"\n[bold green]Game Over: [/bold green] {result}")
+        outcome = board.outcome()
+        if outcome is not None and outcome.winner == chess.WHITE:
+            reason = outcome.termination.name.lower().replace("_", " ")
+            console.print(f"\n[bold green]Victory! You won by {reason}.[/bold green]")
+        elif outcome is not None and outcome.winner == chess.BLACK:
+            reason = outcome.termination.name.lower().replace("_", " ")
+            console.print(f"\n[bold red]Chesstics wins by {reason}.[/bold red]")
+        else:
+            console.print("\n[bold yellow]Draw. Well played.[/bold yellow]")
+        console.print(f"[dim]Official result: {result}[/dim]")
         try:
             stats = record_game_result(result)
         except (OSError, ValueError) as error:

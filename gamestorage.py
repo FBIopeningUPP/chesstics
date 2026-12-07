@@ -1,10 +1,14 @@
 import json
+import os
 from pathlib import Path
 
 import chess
 
-SAVE_PATH = Path("savegame.json")
-STATS_PATH = Path("stats.json")
+DATA_DIR = Path(
+    os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")
+) / "chesstics"
+SAVE_PATH = DATA_DIR / "savegame.json"
+STATS_PATH = DATA_DIR / "stats.json"
 
 
 def save_game(board, scan_charges, moves_since_memory_check, personality):
@@ -16,6 +20,7 @@ def save_game(board, scan_charges, moves_since_memory_check, personality):
         "personality": personality,
     }
 
+    SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SAVE_PATH.write_text(
         json.dumps(save_data, indent=2),
         encoding="utf-8",
@@ -82,6 +87,7 @@ def record_game_result(result):
     else:
         raise ValueError(f"Unknown game result: {result}")
 
+    STATS_PATH.parent.mkdir(parents=True, exist_ok=True)
     STATS_PATH.write_text(
         json.dumps(stats, indent=2),
         encoding="utf-8",

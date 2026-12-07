@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import subprocess
 import sys
 
@@ -23,6 +24,8 @@ def test_help_command_lists_available_commands():
 
 def testsaveandloadcommadnsresumegame(tmp_path):
     main_file = Path(__file__).resolve().parents[1] / "main.py"
+    env = os.environ.copy()
+    env["XDG_DATA_HOME"] = str(tmp_path / "xdg-data")
 
     saved = subprocess.run(
         [sys.executable, str(main_file)],
@@ -30,10 +33,11 @@ def testsaveandloadcommadnsresumegame(tmp_path):
         text=True,
         capture_output=True,
         cwd=tmp_path,
+        env=env,
         check=False,
     )
     assert saved.returncode == 0, saved.stderr
-    assert "Game saved to savegame.json" in saved.stdout
+    assert "Game saved." in saved.stdout
 
     resumed = subprocess.run(
         [sys.executable, str(main_file)],
@@ -41,11 +45,12 @@ def testsaveandloadcommadnsresumegame(tmp_path):
         text=True,
         capture_output=True,
         cwd=tmp_path,
+        env=env,
         check=False,
     )
 
     assert resumed.returncode == 0, resumed.stderr
-    assert "Resumed game against berserker." in resumed.stdout
+    assert "Resumed against berserker" in resumed.stdout
     assert "1. e4" in resumed.stdout
 
 
@@ -93,7 +98,7 @@ def test_completed_game_updates_career_stats(tmp_path, monkeypatch, capsys):
     game.main()
     output = capsys.readouterr().out
 
-    assert "Game Over:" in output
+    assert "Chesstics wins by checkmate" in output
     assert "Record:" in output
 
     stats = json.loads((tmp_path / "stats.json").read_text(encoding="utf-8"))
