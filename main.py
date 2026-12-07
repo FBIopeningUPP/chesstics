@@ -1,7 +1,7 @@
 import chess
 from rich.console import Console
 from ai import PIECE_VALUES, choose_move
-from gamestorage import load_game, save_game
+from gamestorage import load_game, record_game_result, save_game
 
 PIECE_MAP = {
     "p": chess.PAWN,
@@ -344,7 +344,18 @@ def main():
             )
 
     if board.is_game_over():
-        console.print(f"\n[bold green]Game Over: [/bold green] {board.result()}")
+        result = board.result()
+        console.print(f"\n[bold green]Game Over: [/bold green] {result}")
+        try:
+            stats = record_game_result(result)
+        except (OSError, ValueError) as error:
+            console.print(f"[red]Could not update game stats: {error}[/red]")
+        else:
+            console.print(
+                "[bold]Record:[/bold] "
+                f"{stats['wins']} wins, {stats['losses']} losses, "
+                f"{stats['draws']} draws"
+            )
 
 if __name__ == "__main__":
     main()

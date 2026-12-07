@@ -4,6 +4,7 @@ from pathlib import Path
 import chess
 
 SAVE_PATH = Path("savegame.json")
+STATS_PATH = Path("stats.json")
 
 
 def save_game(board, scan_charges, moves_since_memory_check, personality):
@@ -53,3 +54,36 @@ def load_game():
         board.push(move)
 
     return board, scan_charges, streak, personality
+
+def load_stats():
+    if not STATS_PATH.exists():
+        return {"wins": 0, "losses": 0, "draws": 0}
+
+    stats = json.loads(STATS_PATH.read_text(encoding="utf-8"))
+    keys = ("wins", "losses", "draws")
+
+    if not isinstance(stats, dict) or any(
+        type(stats.get(key)) is not int or stats[key] < 0
+        for key in keys
+    ):
+        raise ValueError("Stats file has an invalid format.")
+
+    return {key: stats[key] for key in keys}
+
+def record_game_result(result):
+    stats = load_stats()
+
+    if result == "1-0":
+        stats["wins"] += 1
+    elif result == "0-1":
+        stats["losses"] += 1
+    elif result == "1/2-1/2":
+        stats["draws"] += 1
+    else:
+        raise ValueError(f"Unknown game result: {result}")
+
+    STATS_PATH.write_text(
+        json.dumps(stats, indent=2),
+        encoding="utf-8",
+    )
+    return stats
