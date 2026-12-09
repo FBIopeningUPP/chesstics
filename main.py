@@ -1,6 +1,3 @@
-from multiprocessing import Value
-from unittest import result
-
 import chess
 
 from ai import pick_move
@@ -74,7 +71,7 @@ def scan_square(board, sq_name, sonar_left):
         side = "White" if piece.color == chess.WHITE else "Black"
         print(f"{sq_name.lower()}: {side} {chess.piece_name(piece.piece_type)}")
     else:
-        print(f"{sq_name.lower}: empty")
+        print(f"{sq_name.lower()}: empty")
 
     file_idx = chess.square_file(sq)
     rank_idx = chess.square_rank(sq)

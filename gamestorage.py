@@ -32,8 +32,13 @@ def load_stats():
     if not STATS_FILE.exists():
         return {"wins": 0, "losses": 0, "draws": 0}
     try:
-        return json.loads(STATS_FILE.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as err:
+        data = json.loads(STATS_FILE.read_text(encoding="utf-8"))
+        return {
+            "wins": data.get("wins", 0),
+            "losses": data.get("losses", 0),
+            "draws": data.get("draws", 0),
+        }
+    except (OSError, json.JSONDecodeError, AttributeError) as err:
         raise ValueError("Could not load stats file") from err
 
 def save_result(result):
@@ -43,7 +48,7 @@ def save_result(result):
     elif result == "0-1":
         stats["losses"] += 1
     elif result == "1/2-1/2":
-        stats["draw"] += 1
+        stats["draws"] += 1
     else:
         raise ValueError("unknown result: " + str(result))
 
