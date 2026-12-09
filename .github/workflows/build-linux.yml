@@ -20,7 +20,7 @@ jobs:
       - name: Build executable in an old-glibc container
         run: |
           docker run --rm -v "$PWD":/src -w /src python:3.10-slim-bullseye bash -c \
-            'pip install --no-cache-dir -r requirements-dev.txt && BUILD_PYTHON=/usr/local/bin/python ./build_linux.sh'
+            'pip install --no-cache-dir -r requirements-dev.txt && python -m PyInstaller --version && BUILD_PYTHON=python ./build_linux.sh'
           ls -l dist
 
       - name: Smoke test on Ubuntu 22.04
