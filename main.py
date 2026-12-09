@@ -1,3 +1,6 @@
+from multiprocessing import Value
+from unittest import result
+
 import chess
 
 from ai import pick_move
@@ -87,3 +90,109 @@ def scan_square(board, sq_name, sonar_left):
                     nearby += 1
     print(f"Enemy pieces nearby: {nearby}")
     return sonar_left - 1
+
+def find_hanging_piece(board):
+    for sq, piece in board.piece_map().items():
+        if piece.color == chess.WHITE and piece.piece_type != chess.KING:
+            if board.is_attacked_by(chess.BLACK, sq) and not board.is_attacked_by(chess.WHITE, sq):
+                return chess.piece_name(piece.piece_type)
+    return None
+
+def narrate_move(board, move, actor):
+    san = board.san(move)
+    if board.is_capture(move):
+        print(f"{actor} plays {san} (capture!)")
+    elif board.gives_check(move):
+        print(f"{actor} plays {san} (check!)")
+    else:
+        print(f"{actor} plays {san}")
+
+def handle_command(cmd, board, sonar_left):
+    parts = cmd.strip().split()
+    if not parts:
+        return board, sonar_left, False
+    action = parts[0].lower()
+
+    if action == "help":
+        show_help()
+    elif action == "history":
+        show_history(board)
+    elif action == "moves":
+        show_moves(board)
+    elif action == "pieces":
+        if len(parts) <2:
+            print("Usage: piece <name> (e.g. pieces knight)")
+        else:
+            show_pieces(board, parts[1])
+    elif action == "scan":
+        if len(parts) < 2:
+            print("Usage: scan <square> (e.g. sacan e4)")
+        else:
+            sonar_left = scan_square(board, parts[1], sonar_left)
+    elif action == "stats":
+        stats = load_stats()
+        print(f"Wins: {stats['wins']}, Losses: {stats['losses']}, Draws: {stats['draws']}")
+    elif action == "save":
+        save_game(board, sonar_left)
+        print("game saved")
+    elif action == "load":
+        try:
+            board, sonar_left = load_game()
+            print("game loaded")
+        except ValueError as err:
+            print(err)
+    elif action == "quit":
+        return board, sonar_left , True
+    else:
+        print("unknown command use help")
+
+    return board, sonar_left, False
+
+def player_turn(board, sonar_left, player_moves):
+    while True:
+        user_input = input(f"[Sonar: {sonar_left}] Your move: ").strip()
+        if not user_input:
+            continue
+        try:
+            move = board.parse_san(user_input)
+            narrate_move(board, move, "you")
+            board.push(move)
+            player_moves += 1
+            if player_moves % 5 == 0:
+                sonar_left += 1
+                print("you earned +1 sonar charge")
+            return board, sonar_left, player_moves, False
+        except ValueError:
+            board, sonar_left, should_quit = handle_command(user_input, board, sonar_left)
+            if should_quit:
+                return board, sonar_left, player_moves, True
+
+def ai_turn(board):
+    move = pick_move(board, depth=2)
+    narrate_move(board, move, "chesstics")
+    board.push(move)
+
+    hanging = find_hanging_piece(board)
+    if hanging:
+        print(f"Heads up: your {hanging} is undefended.")
+
+def main():
+    show_intro()
+    board = chess.board()
+    sonar_left = 3
+
+    while not board.is_game_over():
+        if board.turn == chess.WHITE:
+            board, sonar_left, player_moves, should_quit = player_turn(board, sonar_left, player_moves)
+            if should_quit:
+                print("thanks for playing")
+                return
+        else:
+            ai_turn(board)
+    result = board.result()
+    print(f"\nGameOvver: {result}")
+    save_result(result)
+
+if __name__ == "__main__":
+    main()
+main()
