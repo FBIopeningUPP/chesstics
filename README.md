@@ -21,7 +21,7 @@ A blindfold chess game in the terminal. You play without seeing the board, keep 
 ./chesstics
 ```
 
-Saves and stats are stored in `savegame.json` and `stats.json` in the project folder.
+Saves and stats are stored in `savegame.json` and `stats.json` in the project folder. Requires Linux x86_64 with glibc 2.31 or newer.
 
 ## Run from source
 
