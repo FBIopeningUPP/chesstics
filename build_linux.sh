@@ -35,7 +35,7 @@ Chesstics for 64-bit x86 Linux
 3. Run: ./chesstics
 
 No separate Python installation is needed. Game saves and stats are stored
-in your user data directory, normally ~/.local/share/chesstics.
+in savegame.json and stats.json in the same folder as the binary.
 EOF
 tar -C "$PROJECT_DIR/build/release" \
     -czf "$PROJECT_DIR/dist/chesstics-linux-x86_64.tar.gz" \

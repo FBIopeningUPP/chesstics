@@ -5,7 +5,7 @@ from gamestorage import load_game, load_stats, save_game, save_result
 
 def show_intro():
     print("\n--- chesstics ---")
-    print("Blindfold chess. you are white, cheesstics is black")
+    print("Blindfold chess. You are White, chesstics is Black.")
     print("type a move like e4 or nf3, or type 'help' for commands. \n")
 
 def show_help():
@@ -97,12 +97,13 @@ def find_hanging_piece(board):
 
 def narrate_move(board, move, actor):
     san = board.san(move)
+    verb = "play" if actor.lower() == "you" else "plays"
     if board.is_capture(move):
-        print(f"{actor} plays {san} (capture!)")
+        print(f"{actor} {verb} {san} (capture!)")
     elif board.gives_check(move):
-        print(f"{actor} plays {san} (check!)")
+        print(f"{actor} {verb} {san} (check!)")
     else:
-        print(f"{actor} plays {san}")
+        print(f"{actor} {verb} {san}")
 
 def handle_command(cmd, board, sonar_left):
     parts = cmd.strip().split()
@@ -123,7 +124,7 @@ def handle_command(cmd, board, sonar_left):
             show_pieces(board, parts[1])
     elif action == "scan":
         if len(parts) < 2:
-            print("Usage: scan <square> (e.g. sacan e4)")
+            print("Usage: scan <square> (e.g. scan e4)")
         else:
             sonar_left = scan_square(board, parts[1], sonar_left)
     elif action == "stats":
@@ -188,7 +189,7 @@ def main():
         else:
             ai_turn(board)
     result = board.result()
-    print(f"\nGameOvver: {result}")
+    print(f"\nGame over: {result}")
     save_result(result)
 
 if __name__ == "__main__":
