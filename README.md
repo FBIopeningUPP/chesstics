@@ -41,4 +41,4 @@ pip install -r requirements-dev.txt
 
 ## AI usage
 
-I used AI tools earlier to help scaffold, debug, and package the project, and then rewrote the codebase (`ai.py`, `gamestorage.py`, `main.py`) and this README myself so the code is simple, readable, and easy to maintain.
+I used AI tools earlier to help scaffold, debug, and package the project, and then i rewrote the codebase (`ai.py`, `gamestorage.py`, `main.py`) and this README myself so the code is simple, readable, and easy to maintain.
