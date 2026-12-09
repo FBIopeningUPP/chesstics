@@ -2,6 +2,7 @@
 
 A blindfold chess game in the terminal. You play without seeing the board, keep track of the position in your head, and use a limited sonar scan to check nearby enemy pieces.
 
+![game](image_1.png)
 ![game](image.png)
 
 ## How it works
@@ -21,7 +22,7 @@ A blindfold chess game in the terminal. You play without seeing the board, keep 
 ./chesstics
 ```
 
-Saves and stats are stored in `savegame.json` and `stats.json` in the project folder. Requires Linux x86_64 with glibc 2.31 or newer.
+Saves and stats are stored in `savegame.json` and `stats.json` in the project folder.
 
 ## Run from source
 
@@ -41,4 +42,4 @@ pip install -r requirements-dev.txt
 
 ## AI usage
 
-I used AI tools to help scaffold, debug, and package parts of this project, and rewrote the core files myself.
+Used AI tools for early scaffolding, debugging, and PyInstaller/release packaging. Rewrote main.py, ai.py, and gamestorage.py by hand to keep the game logic simple.
