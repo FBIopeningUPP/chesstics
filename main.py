@@ -6,7 +6,7 @@ from gamestorage import load_game, load_stats, save_game, save_result
 def show_intro():
     print("\n--- chesstics ---")
     print("Blindfold chess. You are White, chesstics is Black.")
-    print("type a move like e4 or nf3, or type 'help' for commands. \n")
+    print("Type a move like e4 or Nf3, or type 'help' for commands.\n")
 
 def show_help():
     print("\nCommands:")
@@ -128,11 +128,17 @@ def handle_command(cmd, board, sonar_left):
         else:
             sonar_left = scan_square(board, parts[1], sonar_left)
     elif action == "stats":
-        stats = load_stats()
-        print(f"Wins: {stats['wins']}, Losses: {stats['losses']}, Draws: {stats['draws']}")
+        try:
+            stats = load_stats()
+            print(f"Wins: {stats['wins']}, Losses: {stats['losses']}, Draws: {stats['draws']}")
+        except (OSError, ValueError) as err:
+            print(err)
     elif action == "save":
-        save_game(board, sonar_left)
-        print("game saved")
+        try:
+            save_game(board, sonar_left)
+            print("game saved")
+        except (OSError, ValueError) as err:
+            print(f"Could not save game: {err}")
     elif action == "load":
         try:
             board, sonar_left = load_game()
@@ -190,7 +196,10 @@ def main():
             ai_turn(board)
     result = board.result()
     print(f"\nGame over: {result}")
-    save_result(result)
+    try:
+        save_result(result)
+    except (OSError, ValueError) as err:
+        print(f"Could not save stats: {err}")
 
 if __name__ == "__main__":
     main()
