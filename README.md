@@ -2,7 +2,7 @@
 
 A blindfold chess game in the terminal. You play without seeing the board, keep track of the position in your head, and use a limited sonar scan to check nearby enemy pieces.
 
-
+![game](image.png)
 
 ## How it works
 
