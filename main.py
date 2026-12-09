@@ -178,8 +178,9 @@ def ai_turn(board):
 
 def main():
     show_intro()
-    board = chess.board()
+    board = chess.Board()
     sonar_left = 3
+    player_moves = 0
 
     while not board.is_game_over():
         if board.turn == chess.WHITE:
@@ -195,4 +196,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-main()

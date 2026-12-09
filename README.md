@@ -1,52 +1,44 @@
 # chesstics
 
-a blind chess game where you play from memory and use sonar to track nearby enemy pieces
+A blindfold chess game in the terminal. You play without seeing the board, keep track of the position in your head, and use a limited sonar scan to check nearby enemy pieces.
 
-![chesstics running in a terminal](assets/chesstics-screenshot.png)
 
-## what is chesstics
 
-you play chess without a board on screen and keep track of the position in your head
-sonar gives you a few hints when you need them and three opponents bring different styles
+## How it works
 
-i made this to turn a regular chess match into a memory challenge and to build the game one feature at a time
+- You play as White, and chesstics plays as Black.
+- Type moves in standard chess notation (like `e4`, `Nf3`, `O-O`).
+- Use `scan <square>` (for example, `scan e4`) to check if a square is occupied and see how many enemy pieces are adjacent to it. You start with 3 sonar charges and earn +1 every 5 moves.
+- Type `help` during a game to see all commands (`pieces`, `moves`, `history`, `stats`, `save`, `load`, `quit`).
 
-## how to play
+## Download and run (Linux)
 
-- you play white and chesstics plays black
-- enter moves in standard chess notation like `e4`
-- use `scan e4` to check a square and the neighboring enemy pieces
-- type `help` during a game to see every command
-
-## download and play
-
-get the [linux x86 64 version](https://github.com/FBIopeningUPP/chesstics/releases/latest) from github releases
-download the tar gz archive and extract it
-open a terminal in the extracted folder and start the game
+1. Download the [Linux x86_64 release](https://github.com/FBIopeningUPP/chesstics/releases/latest) from GitHub Releases.
+2. Extract the `.tar.gz` archive.
+3. Open a terminal in the extracted folder and run:
 
 ```sh
 ./chesstics
 ```
 
-the game runs on 64 bit x86 linux systems with glibc
-saves and stats go in your user data folder
+Saves and stats are stored in `savegame.json` and `stats.json` in the project folder.
 
-## run from source
+## Run from source
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 python main.py
 ```
 
-## build the linux version
+## Build the Linux binary
 
 ```sh
-python -m pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt
 ./build_linux.sh
 ```
 
-## a quick note
+## AI usage
 
-i used ai help for debugging polish and packaging parts of the game
+I used AI tools earlier to help scaffold, debug, and package the project, and then rewrote the codebase (`ai.py`, `gamestorage.py`, `main.py`) and this README myself so the code is simple, readable, and easy to maintain.

@@ -62,14 +62,14 @@ def pick_move(board, depth=2):
 
     for move in moves:
         board.push(move)
-        score = minimax(board, depth - 1, not maximizing)
+        score = minmax(board, depth - 1, not maximizing)
         board.pop()
 
         if maximizing and score > best_score:
             best_score = score
-            best_move = score
+            best_move = move
         elif not maximizing and score < best_score:
             best_score = score
-            best_move = score
+            best_move = move
 
     return best_move
