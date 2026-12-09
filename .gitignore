@@ -20,3 +20,5 @@ dist/
 .idea/
 .DS_Store
 *.swp
+python/
+cpython-*.tar.gz
